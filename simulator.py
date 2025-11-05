@@ -4,7 +4,7 @@ import threading
 import csv
 import math
 import traceback
-from typing import Dict, List, Any, Optional, Tuple
+from typing import Dict, List, Any, Optional, Tuple, Set
 from models import Player, GameMode, Map, Playlist, Party
 from matchmaker import Matchmaker
 
@@ -36,7 +36,8 @@ class Simulator:
                  avg_concurrent: float = 1000.0,
                  prime_peak_mult: float = 1.5,
                  leave_scale_start: float = 0.7,
-                 leave_scale_end: float = 1.3):
+                 leave_scale_end: float = 1.3,
+                 mode_bias_preset: str = 'balanced'):
         self.matchmaker = Matchmaker(
             early_cutoff=early_cutoff,
             mid_cutoff=mid_cutoff,
@@ -68,6 +69,8 @@ class Simulator:
         self.prime_peak_mult = prime_peak_mult
         self.leave_scale_start = leave_scale_start
         self.leave_scale_end = leave_scale_end
+        self.mode_bias_preset = mode_bias_preset
+        self.mode_bias_weights = self._get_mode_bias_weights(mode_bias_preset)
 
         # Set leave scale function for matchmaker
         self.matchmaker.set_leave_scale_func(self._leave_scale)
@@ -163,14 +166,63 @@ class Simulator:
             self.final_file = None
             self.final_writer = None
 
+    def _get_mode_bias_weights(self, preset: str) -> Dict[GameMode, float]:
+        """Get mode bias weights for the given preset."""
+        if preset == 'balanced':
+            # All modes have equal weight
+            return {mode: 1.0 for mode in GameMode}
+        elif preset == 'conquest-heavy':
+            return {
+                GameMode.CONQUEST: 0.5,
+                GameMode.RUSH: 0.2,
+                GameMode.TEAM_DEATHMATCH: 0.15,
+                GameMode.ESCALATION: 0.1,
+                GameMode.STRIKEPOINT: 0.05
+            }
+        elif preset == 'tdm-heavy':
+            return {
+                GameMode.TEAM_DEATHMATCH: 0.5,
+                GameMode.RUSH: 0.2,
+                GameMode.CONQUEST: 0.15,
+                GameMode.ESCALATION: 0.1,
+                GameMode.STRIKEPOINT: 0.05
+            }
+        else:
+            # Default to balanced
+            return {mode: 1.0 for mode in GameMode}
+
+    def _weighted_sample_modes(self, modes: List[GameMode], weights: Dict[GameMode, float], k: int) -> Set[GameMode]:
+        """Sample k modes without replacement using weighted probabilities."""
+        selected = []
+        pool = list(modes)
+        w = [weights.get(m, 1.0) for m in pool]
+        
+        for _ in range(min(k, len(pool))):
+            total = sum(w)
+            if total <= 0:
+                idx = random.randrange(len(pool))
+            else:
+                r = random.random() * total
+                cum = 0.0
+                idx = 0
+                for i, wi in enumerate(w):
+                    cum += wi
+                    if cum >= r:
+                        idx = i
+                        break
+            selected.append(pool.pop(idx))
+            w.pop(idx)
+        
+        return set(selected)
+
     def _generate_random_playlist(self) -> Playlist:
         """Generate a random playlist for a player."""
         all_modes = list(GameMode)
         all_maps = Map.get_all_maps()
 
-        # Randomly select 1-3 game modes
+        # Randomly select 1-3 game modes using weighted sampling
         num_modes = random.randint(1, min(3, len(all_modes)))
-        selected_modes = set(random.sample(all_modes, num_modes))
+        selected_modes = self._weighted_sample_modes(all_modes, self.mode_bias_weights, num_modes)
 
         # Randomly select 1-5 maps
         num_maps = random.randint(1, min(5, len(all_maps)))

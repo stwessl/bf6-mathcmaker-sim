@@ -15,45 +15,45 @@ A Python-based simulator for Battlefield 6 matchmaking that prioritizes maximizi
 - **Multiple Game Modes**: Supports all BF6 game modes with correct player capacities
 - **Comprehensive Testing**: Full unit test suite covering all scenarios
 
-## Initial Statistics
+## Statistics (Conquest-Heavy Mode Bias)
 
-The following results show simulation performance across different population levels over 2-hour **prime time periods**. The simulation models typical gaming peak hours with configurable average concurrent player counts, allowing analysis of matchmaking performance under various server population scenarios:
+The following results show simulation performance across different population levels over 2-hour **prime time periods** with **conquest-heavy mode bias** (50% Conquest, 20% Rush, 15% Team Deathmatch, 10% Escalation, 5% Strikepoint). The simulation models typical gaming peak hours with configurable average concurrent player counts, allowing analysis of matchmaking performance under various server population scenarios:
 
 ### High Population (10,000 avg concurrent players)
 
-![High Population Dashboard](plots/high_population_dashboard.png)
+![High Population Dashboard](plots/dashboard.png)
 
 **Key Metrics:**
-- **Players generated**: 193,785
-- **Total matches made**: 273,306
-- **Rematch efficiency**: 60.2%
-- **Final server count**: 417
-- **Average fill rate**: 96.3%
-- **Average wait time**: 30.2 seconds
+- **Players generated**: 357,022
+- **Total matches made**: 103,733
+- **Rematch efficiency**: 68.0%
+- **Final server count**: 237
+- **Average fill rate**: 92.4%
+- **Average wait time**: 43.4 seconds
 
 ### Mid Population (5,000 avg concurrent players)
 
-![Mid Population Dashboard](plots/mid_population_dashboard.png)
+![Mid Population Dashboard](plots_mid/dashboard.png)
 
 **Key Metrics:**
-- **Players generated**: 120,962
-- **Total matches made**: 830,039
-- **Rematch efficiency**: 61.6%
-- **Final server count**: 49
-- **Average fill rate**: 81.3%
-- **Average wait time**: 2.2 seconds
+- **Players generated**: 217,501
+- **Total matches made**: 96,923
+- **Rematch efficiency**: 75.8%
+- **Final server count**: 372
+- **Average fill rate**: 96.1%
+- **Average wait time**: 45.4 seconds
 
 ### Low Population (2,000 avg concurrent players)
 
-![Low Population Dashboard](plots/low_population_dashboard.png)
+![Low Population Dashboard](plots_low/dashboard.png)
 
 **Key Metrics:**
-- **Players generated**: 64,537
-- **Total matches made**: 860,169
-- **Rematch efficiency**: 64.8%
-- **Final server count**: 14
-- **Average fill rate**: 50.6%
-- **Average wait time**: 1.3 seconds
+- **Players generated**: 121,517
+- **Total matches made**: 759,402
+- **Rematch efficiency**: 62.6%
+- **Final server count**: 18
+- **Average fill rate**: 77.1%
+- **Average wait time**: 3.4 seconds
 
 ## Game Modes & Capacities
 
@@ -189,6 +189,13 @@ python main.py \
   --leave-scale-end 1.5 \
   --csv-timeseries low_pop_timeseries.csv \
   --plot
+
+# Run with Conquest-heavy mode bias (more players prefer Conquest)
+python main.py \
+  --avg-concurrent 5000 \
+  --mode-bias-preset conquest-heavy \
+  --duration 7200 \
+  --csv-timeseries conquest_heavy_timeseries.csv
 ```
 
 ### Quick Debug Runner
@@ -286,6 +293,12 @@ The simulation behavior can be extensively configured via command line arguments
 - **`patience-mean`**: Average time players wait before abandoning matchmaking queue (default: 30.0s)
 - **`midgame-quit-mean`**: Average time before players quit mid-game (default: 180.0s)
 - **`leave-scale-start/end`**: Scale factors for player departure rates over simulation time (0.7 → 1.3)
+- **`mode-bias-preset`**: Preset for game mode selection bias (default: balanced)
+  - `balanced`: All game modes have equal selection probability (uniform distribution)
+  - `conquest-heavy`: Conquest (50%), Rush (20%), Team Deathmatch (15%), Escalation (10%), Strikepoint (5%)
+  - `tdm-heavy`: Team Deathmatch (50%), Rush (20%), Conquest (15%), Escalation (10%), Strikepoint (5%)
+  
+  Note: Players still select 1-3 game modes per playlist, but modes are weighted according to the preset. This affects initial playlist generation only; map selection remains uniform.
 
 **Timing & Performance:**
 - **`player-interval`**: How often new players are generated (default: 0.5s)

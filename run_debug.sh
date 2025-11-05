@@ -10,5 +10,7 @@ python3 main.py \
   --time-factor 40.0 \
   --avg-concurrent 1500 \
   --region-name NA \
+  --mode-bias-preset conquest-heavy \
   --prime-peak-mult 1.6
+
 

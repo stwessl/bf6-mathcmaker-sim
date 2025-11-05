@@ -147,6 +147,14 @@ Examples:
         help='Leave rate scale at simulation end (default: 1.3)'
     )
 
+    parser.add_argument(
+        '--mode-bias-preset',
+        type=str,
+        choices=['balanced', 'conquest-heavy', 'tdm-heavy'],
+        default='balanced',
+        help='Preset for game mode selection bias (default: balanced)'
+    )
+
     args = parser.parse_args()
 
     # Apply preset configurations
@@ -169,6 +177,7 @@ Examples:
     print(f"Total players to generate: {args.avg_concurrent}")
     print(f"Prime time peak multiplier: {args.prime_peak_mult}")
     print(f"Leave scale start/end: {args.leave_scale_start} -> {args.leave_scale_end}")
+    print(f"Mode bias preset: {args.mode_bias_preset}")
     print()
 
     # Create and run simulator
@@ -184,7 +193,8 @@ Examples:
         avg_concurrent=args.avg_concurrent,
         prime_peak_mult=args.prime_peak_mult,
         leave_scale_start=args.leave_scale_start,
-        leave_scale_end=args.leave_scale_end
+        leave_scale_end=args.leave_scale_end,
+        mode_bias_preset=args.mode_bias_preset
     )
     simulator.simulation_duration = args.duration
 
