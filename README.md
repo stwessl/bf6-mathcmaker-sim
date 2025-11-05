@@ -4,7 +4,7 @@ A Python-based simulator for Battlefield 6 matchmaking that prioritizes maximizi
 
 ## Features
 
-- **Real-time Simulation**: Runs for 2 minutes simulating player matchmaking
+- **Real-time Simulation**: Configurable duration simulating prime time matchmaking with player arrival patterns
 - **Custom Playlists**: Players can search with combinations of game modes and maps
 - **Party Support**: Parties of up to 4 players matched atomically to servers
 - **Progress-Aware Backfill**: Prioritizes servers based on match progress (early/mid/end game)
@@ -17,7 +17,7 @@ A Python-based simulator for Battlefield 6 matchmaking that prioritizes maximizi
 
 ## Initial Statistics
 
-The following results show simulation performance across different population levels over 2-hour periods:
+The following results show simulation performance across different population levels over 2-hour **prime time periods**. The simulation models typical gaming peak hours with configurable average concurrent player counts, allowing analysis of matchmaking performance under various server population scenarios:
 
 ### High Population (10,000 avg concurrent players)
 
@@ -115,15 +115,23 @@ python main.py --help
 ```
 
 Options:
-- `--duration SECONDS`: Set simulation duration (default: 120)
+- `--duration SECONDS`: Simulation duration in seconds (default: 120)
 - `--player-interval SECONDS`: Interval between player generation (default: 0.5)
 - `--matchmaking-interval SECONDS`: Interval between matchmaking runs (default: 1.0)
-- `--fast`: Use faster simulation settings
-- `--slow`: Use slower simulation settings
+- `--fast`: Use faster simulation settings (0.1s player interval, 0.5s matchmaking)
+- `--slow`: Use slower simulation settings (2.0s player interval, 3.0s matchmaking)
 - `--csv-timeseries PATH`: Write periodic stats to CSV file
 - `--csv-final PATH`: Write final summary to CSV file
-- `--plot`: Generate PNG plots from timeseries CSV data
+- `--plot`: Generate PNG plots from timeseries CSV data after simulation
 - `--plot-dir PATH`: Directory to save plot PNGs (default: derived from timeseries CSV path)
+- `--time-factor FLOAT`: Time acceleration factor for simulation speed (default: 1.0)
+- `--patience-mean FLOAT`: Mean patience time in virtual seconds for queue abandonment (default: 30.0)
+- `--midgame-quit-mean FLOAT`: Mean time in virtual seconds for mid-game quitting (default: 180.0)
+- `--region-name STRING`: Region name for the simulation (default: NA)
+- `--avg-concurrent FLOAT`: **REQUIRED** - Total average concurrent players to generate during simulation
+- `--prime-peak-mult FLOAT`: Peak multiplier for bell-shaped arrivals vs mean (default: 1.5)
+- `--leave-scale-start FLOAT`: Leave rate scale factor at simulation start (default: 0.7)
+- `--leave-scale-end FLOAT`: Leave rate scale factor at simulation end (default: 1.3)
 
 ### Examples
 
@@ -147,6 +155,39 @@ python main.py \
 # Generate plots in default directory
 python main.py \
   --csv-timeseries simulation_data.csv \
+  --plot
+
+# Prime time simulation examples (2-hour periods)
+# High population prime time simulation
+python main.py \
+  --duration 7200 \
+  --avg-concurrent 10000 \
+  --time-factor 80.0 \
+  --region-name NA \
+  --prime-peak-mult 2.0 \
+  --csv-timeseries high_pop_timeseries.csv \
+  --csv-final high_pop_final.csv \
+  --plot
+
+# Mid population simulation with custom patience settings
+python main.py \
+  --duration 7200 \
+  --avg-concurrent 5000 \
+  --time-factor 80.0 \
+  --patience-mean 45.0 \
+  --midgame-quit-mean 240.0 \
+  --region-name EU \
+  --csv-timeseries mid_pop_timeseries.csv \
+  --plot
+
+# Low population simulation with adjusted leave rates
+python main.py \
+  --duration 7200 \
+  --avg-concurrent 2000 \
+  --time-factor 80.0 \
+  --leave-scale-start 0.5 \
+  --leave-scale-end 1.5 \
+  --csv-timeseries low_pop_timeseries.csv \
   --plot
 ```
 
@@ -232,15 +273,41 @@ The simulator tracks:
 
 ## Configuration
 
-Simulation parameters can be adjusted in `main.py` and `simulator.py`:
+### Command Line Parameters
+
+The simulation behavior can be extensively configured via command line arguments:
+
+**Core Simulation Parameters:**
+- **`avg-concurrent`**: Controls the average number of concurrent players during prime time (REQUIRED)
+- **`duration`**: Total simulation time in seconds (default: 120, use 7200 for 2-hour prime time)
+- **`time-factor`**: Acceleration factor for faster simulation (80.0x recommended for prime time runs)
+
+**Player Behavior:**
+- **`patience-mean`**: Average time players wait before abandoning matchmaking queue (default: 30.0s)
+- **`midgame-quit-mean`**: Average time before players quit mid-game (default: 180.0s)
+- **`leave-scale-start/end`**: Scale factors for player departure rates over simulation time (0.7 → 1.3)
+
+**Timing & Performance:**
+- **`player-interval`**: How often new players are generated (default: 0.5s)
+- **`matchmaking-interval`**: How often matchmaking runs execute (default: 1.0s)
+- **`prime-peak-mult`**: Multiplier for peak vs average player arrivals (default: 1.5)
+
+**Output & Analysis:**
+- **`region-name`**: Simulation region identifier (default: NA)
+- **`csv-timeseries/csv-final`**: File paths for periodic and final statistics
+- **`plot/plot-dir`**: Enable PNG chart generation and output directory
+
+### Internal Algorithm Parameters
+
+Additional parameters can be adjusted in `simulator.py`:
 - Player generation rate and party probability/size
-- Matchmaking frequency
-- Game duration ranges
+- Matchmaking frequency and batch processing
+- Game duration ranges (30-120 seconds)
 - Playlist preference randomization
-- Match progress cutoffs (early/mid/end)
-- Hold-before-create seconds and min seed size
-- Endgame backfill settings
-- Max batch assignments per cycle
+- Match progress cutoffs (early/mid/end game phases)
+- Hold-before-create delay and minimum seed size
+- Endgame backfill settings and weight factors
+- Maximum batch assignments per matchmaking cycle
 
 ## Thread Health Monitoring
 
