@@ -1,0 +1,7 @@
+# Core dependencies are covered by Python standard library
+# (sys, argparse, time, threading, random, csv, string, typing)
+
+# Plotting dependencies (optional - required for --plot flag)
+pandas>=1.3.0
+matplotlib>=3.5.0
+seaborn>=0.11.0

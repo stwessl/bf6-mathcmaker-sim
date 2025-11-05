@@ -1,0 +1,13 @@
+python3 main.py \
+  --csv-timeseries run1_timeseries.csv \
+  --csv-final run1_final.csv \
+  --plot \
+  --plot-dir run1_plots \
+  --duration 10800 \
+  --player-interval 0.5 \
+  --matchmaking-interval 1.0 \
+  --fast \
+  --time-factor 80.0 \
+  --avg-concurrent 10000 \
+  --region-name ZA \
+  --prime-peak-mult 2.0
